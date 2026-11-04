@@ -19,7 +19,7 @@ build = "doit"
 [notebooks.summary_corp_bond_returns]
 name = "summary_corp_bond_returns"
 description = "Summary statistics and visualization of corporate bond returns"
-path = "_output/summary_corp_bond_returns.ipynb"
+path = "_output/summary_corp_bond_returns_ipynb.ipynb"
 publishable = true
 
 [dataframes.ftsfr_corp_bond_returns]
