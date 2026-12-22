@@ -4,28 +4,21 @@ It is used to load the datasets into memory.
 
 List of datasets:
 
-- corp_bond_portfolio_returns: corporate bond portfolio returns
-- corp_bond_returns_long: individual corporate bond returns in long format
+- ftsfr_corp_bond_portfolio_returns: returns of ten portfolios sorted on credit spread
+- ftsfr_corp_bond_returns: individual corporate bond total returns
 """
 
 import calc_corp_bond_returns
-import pull_open_source_bond
 
 import chartbook
 
 BASE_DIR = chartbook.env.get_project_root()
 DATA_DIR = BASE_DIR / "_data"
 
-df_individual_bonds = pull_open_source_bond.load_corporate_bond_returns(
-    data_dir=DATA_DIR
-)
-
-# Detect column format (old: bond_ret, new: ret_vw)
-cols = calc_corp_bond_returns.detect_column_format(df_individual_bonds)
-ret_col = cols["ret_col"]
-
 # Create long format DataFrame with unique_id, ds, and y columns
-df_individual_bonds_returns = df_individual_bonds[["cusip", "date", ret_col]].copy()
+df_individual_bonds_returns = calc_corp_bond_returns.load_bond_panel(
+    ["cusip", "date", calc_corp_bond_returns.RETURN_COL], data_dir=DATA_DIR
+)
 df_individual_bonds_returns.columns = ["unique_id", "ds", "y"]
 
 # Drop NaN values from y column

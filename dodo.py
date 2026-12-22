@@ -73,7 +73,6 @@ def task_calc_returns():
         "actions": ["python src/calc_corp_bond_returns.py"],
         "file_dep": [
             "src/calc_corp_bond_returns.py",
-            "src/pull_open_source_bond.py",
             DATA_DIR / "corporate_bond_returns.parquet",
         ],
         "targets": [DATA_DIR / "corp_bond_portfolio_returns.parquet"],
@@ -88,7 +87,6 @@ def task_create_ftsfr_datasets():
         "file_dep": [
             "src/create_ftsfr_datasets.py",
             "src/calc_corp_bond_returns.py",
-            "src/pull_open_source_bond.py",
             DATA_DIR / "corporate_bond_returns.parquet",
         ],
         "targets": [

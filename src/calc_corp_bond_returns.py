@@ -1,81 +1,85 @@
-import warnings
+"""Value-weighted corporate bond portfolios sorted on credit spread.
+
+Rows of the Open Source Bond Asset Pricing panel are bond-months. On the row of month t:
+
+- `ret_vw` is the bond's total return from the end of month t-1 to the end of month t.
+- `cs` and `mcap_e` are the credit spread and the market value at the end of month t.
+
+A portfolio held during month t can only use what was known at the end of month t-1. So
+bonds are sorted on `cs`, and weighted by `mcap_e`, from the row of month t-1. This is the
+timing of Dickerson, Robotti and Rossetti (2026, arXiv 2604.07880, sec. 3), who built the
+panel. Sorting on the `cs` that sits next to `ret_vw` would be look-ahead: a bond whose
+price fell during month t has a wide spread at the end of month t.
+"""
 
 import pandas as pd
-import pull_open_source_bond
 
 import chartbook
-
-warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 BASE_DIR = chartbook.env.get_project_root()
 DATA_DIR = BASE_DIR / "_data"
 
-
-def detect_column_format(df):
-    """
-    Detect whether the data uses old or new column format.
-
-    Old format (WRDS_MMN_Corrected_Data): CS, BOND_VALUE, bond_ret
-    New format (osbap_main_data_2025): cs, sze, ret_vw
-
-    Returns:
-        dict: Column names for cs, value, and return columns.
-    """
-    if "CS" in df.columns:
-        # Old format
-        return {
-            "cs_col": "CS",
-            "value_col": "BOND_VALUE",
-            "ret_col": "bond_ret",
-        }
-    elif "cs" in df.columns:
-        # New Open Source Bond format
-        return {
-            "cs_col": "cs",
-            "value_col": "sze",
-            "ret_col": "ret_vw",
-        }
-    else:
-        raise ValueError(
-            "Could not detect data format. Expected either 'CS' (old format) "
-            "or 'cs' (new Open Source Bond format) column."
-        )
+SIGNAL_COL = "cs"
+WEIGHT_COL = "mcap_e"
+RETURN_COL = "ret_vw"
+N_PORTFOLIOS = 10
 
 
-def assign_cs_deciles(df, cs_col="CS"):
+def load_bond_panel(columns, data_dir=DATA_DIR):
+    """Load the named columns of the bond panel, which has about 140 in all."""
+    return pd.read_parquet(data_dir / "corporate_bond_returns.parquet", columns=columns)
+
+
+def assign_cs_deciles(df, cs_col=SIGNAL_COL):
     """
     Assign deciles based on the credit spread column within each date.
 
-    Parameters:
-        df: DataFrame with bond data
-        cs_col: Name of the credit spread column (CS for old, cs for new format)
+    Every bond with a credit spread on that date takes part, whether or not it has a
+    return in the next month. Decile 1 has the lowest spreads.
     """
 
-    def assign_deciles(group):
-        group = group.copy()
-        valid_cs = group[cs_col].dropna()
-        if len(valid_cs) < 10:
-            group["cs_decile"] = pd.NA
-            return group
-        try:
-            group["cs_decile"] = (
-                pd.qcut(group[cs_col], 10, labels=False, duplicates="drop") + 1
-            )
-        except ValueError:
-            group["cs_decile"] = pd.NA
-        return group
+    def deciles(cs):
+        if cs.count() < N_PORTFOLIOS:
+            return pd.Series(float("nan"), index=cs.index)
+        return pd.qcut(cs, N_PORTFOLIOS, labels=False, duplicates="drop") + 1.0
 
-    return df.groupby("date", group_keys=False).apply(assign_deciles)
+    df = df.copy()
+    df["cs_decile"] = df.groupby("date")[cs_col].transform(deciles)
+    return df
 
 
-def calc_value_weighted_decile_returns(df, value_col="BOND_VALUE", ret_col="bond_ret"):
+def attach_prior_month_sort(df, cs_col=SIGNAL_COL, value_col=WEIGHT_COL):
+    """
+    Give each bond-month the decile and the market value of the calendar month before.
+
+    The join is on the exact next month. Shifting each bond's rows by one would carry a
+    stale spread across months for which the bond has no row.
+
+    Returns a DataFrame with the columns of `df` other than `cs_col` and `value_col`, plus
+    `cs_decile` and `weight`. Bond-months with no credit spread the month before are left out.
+    """
+    formation = assign_cs_deciles(df[["cusip", "date", cs_col, value_col]], cs_col)
+    formation = formation.dropna(subset=["cs_decile"])
+    formation["month"] = formation["date"].dt.to_period("M") + 1
+    formation = formation.rename(columns={value_col: "weight"})
+
+    holding = df.drop(columns=[cs_col, value_col])
+    holding["month"] = holding["date"].dt.to_period("M")
+    return holding.merge(
+        formation[["cusip", "month", "cs_decile", "weight"]],
+        on=["cusip", "month"],
+        validate="one_to_one",
+    ).drop(columns="month")
+
+
+def calc_value_weighted_decile_returns(df, value_col="weight", ret_col=RETURN_COL):
     """
     Calculate value-weighted bond returns by date and cs_decile.
 
     Parameters:
-        df: DataFrame with cs_decile assigned
-        value_col: Name of the value/size column (BOND_VALUE for old, sze for new)
-        ret_col: Name of the return column (bond_ret for old, ret_vw for new)
+        df: DataFrame with cs_decile and the weight assigned
+        value_col: Name of the weight column
+        ret_col: Name of the return column
     """
     df = df.dropna(subset=["cs_decile"])
 
@@ -97,29 +101,17 @@ def calc_value_weighted_decile_returns(df, value_col="BOND_VALUE", ret_col="bond
     return pivoted
 
 
-def calc_corp_bond_returns(data_dir=DATA_DIR):
-    bond_returns = pull_open_source_bond.load_corporate_bond_returns(data_dir=data_dir)
-
-    # Detect column format
-    cols = detect_column_format(bond_returns)
-
-    deciled_bond_returns = assign_cs_deciles(bond_returns, cs_col=cols["cs_col"])
-    # Value-weighted returns
-    value_weighted = calc_value_weighted_decile_returns(
-        deciled_bond_returns, value_col=cols["value_col"], ret_col=cols["ret_col"]
+def calc_corp_bond_returns(
+    data_dir=DATA_DIR, cs_col=SIGNAL_COL, value_col=WEIGHT_COL, ret_col=RETURN_COL
+):
+    """Monthly returns (rows) of the ten credit spread portfolios (columns)."""
+    panel = load_bond_panel(
+        ["cusip", "date", cs_col, value_col, ret_col], data_dir=data_dir
     )
-    return value_weighted
+    sorted_bonds = attach_prior_month_sort(panel, cs_col=cs_col, value_col=value_col)
+    return calc_value_weighted_decile_returns(sorted_bonds, ret_col=ret_col)
 
 
 if __name__ == "__main__":
-    bond_returns = pull_open_source_bond.load_corporate_bond_returns(data_dir=DATA_DIR)
-
-    # Detect column format
-    cols = detect_column_format(bond_returns)
-
-    deciled_bond_returns = assign_cs_deciles(bond_returns, cs_col=cols["cs_col"])
-    # Value-weighted returns
-    value_weighted = calc_value_weighted_decile_returns(
-        deciled_bond_returns, value_col=cols["value_col"], ret_col=cols["ret_col"]
-    )
+    value_weighted = calc_corp_bond_returns(data_dir=DATA_DIR)
     value_weighted.to_parquet(DATA_DIR / "corp_bond_portfolio_returns.parquet")

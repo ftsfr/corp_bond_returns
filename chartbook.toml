@@ -57,7 +57,7 @@ date_col = "ds"
 docs = """
 ## Individual Corporate Bond Monthly Returns
 
-This dataset contains monthly returns for individual corporate bonds from TRACE data.
+This dataset contains monthly total returns for individual corporate bonds from TRACE data.
 
 ### Columns
 
@@ -65,15 +65,15 @@ This dataset contains monthly returns for individual corporate bonds from TRACE 
 |--------|-------------|
 | unique_id | Bond CUSIP identifier |
 | ds | Month-end date |
-| y | Monthly return (value-weighted) |
+| y | Total return of the bond over the month, as a decimal: price change, accrued interest and coupons. Not in excess of the Treasury bill |
 
 ### Data Source
 
-OpenBondAssetPricing.com (TRACE data with MMN adjustments)
+OpenBondAssetPricing.com, column `ret_vw`: month-end to month-end returns from volume-weighted TRACE prices. The source's adjustment for market microstructure noise applies to its signals, not to these returns.
 
 ### Time Period
 
-2002 - present
+August 2002 - March 2025
 """
 
 [dataframes.ftsfr_corp_bond_portfolio_returns]
@@ -112,15 +112,15 @@ date_col = "ds"
 docs = """
 ## Corporate Bond Portfolio Returns
 
-This dataset contains portfolio returns grouped by credit spread deciles.
+This dataset contains the returns of ten portfolios of corporate bonds sorted on credit spread.
 
 ### Columns
 
 | Column | Description |
 |--------|-------------|
-| unique_id | Credit spread decile (1-10) |
+| unique_id | Credit spread decile, as text: "1.0" to "10.0" |
 | ds | Month-end date |
-| y | Value-weighted monthly return for the decile |
+| y | Value-weighted total return of the decile over the month, as a decimal. Not in excess of the Treasury bill |
 
 ### Credit Spread Deciles
 
@@ -130,9 +130,17 @@ This dataset contains portfolio returns grouped by credit spread deciles.
 | 2-9 | Intermediate credit spreads |
 | 10 | Highest credit spread (riskiest bonds) |
 
+### Portfolio Construction
+
+Bonds are sorted on their credit spread at the end of the previous month, and weighted by their market value at the end of the previous month. Versions built before December 2026 used the spread and the value at the end of the return month, which is look-ahead. See the README for the effect.
+
 ### Data Source
 
-OpenBondAssetPricing.com (TRACE data with MMN adjustments)
+OpenBondAssetPricing.com (TRACE data; the credit spreads are adjusted for market microstructure noise, the returns are not)
+
+### Time Period
+
+September 2002 - January 2025
 """
 
 [charts.corp_bond_returns_replication]
@@ -150,6 +158,8 @@ tags = [
 publications = [
     "He, Kelly, and Manela (2017) - Intermediary Asset Pricing",
     "Dickerson, Mueller, and Robotti (2023) - Priced Risk in Corporate Bonds",
+    "Dickerson, Robotti, and Rossetti (2026) - The Corporate Bond Factor Replication Crisis",
+    "Nozawa (2017) - What Drives the Cross-Section of Credit Spreads?",
 ]
 docs = """
 ## Corporate Bond Portfolio Returns
@@ -158,11 +168,11 @@ Monthly returns for portfolios sorted by credit spread decile.
 
 ### Data Source
 
-OpenBondAssetPricing.com (TRACE data with MMN adjustments)
+OpenBondAssetPricing.com (TRACE data)
 
 ### Portfolio Construction
 
-Decile 1 = lowest spread (safest), Decile 10 = highest spread (riskiest)
+Bonds are sorted on their credit spread, and weighted by their market value, at the end of the previous month. Decile 1 = lowest spread (safest), Decile 10 = highest spread (riskiest)
 """
 
 [charts.corp_bond_cumulative_returns]
@@ -180,6 +190,8 @@ tags = [
 publications = [
     "He, Kelly, and Manela (2017) - Intermediary Asset Pricing",
     "Dickerson, Mueller, and Robotti (2023) - Priced Risk in Corporate Bonds",
+    "Dickerson, Robotti, and Rossetti (2026) - The Corporate Bond Factor Replication Crisis",
+    "Nozawa (2017) - What Drives the Cross-Section of Credit Spreads?",
 ]
 docs = """
 ## Corporate Bond Portfolio Cumulative Returns
@@ -188,7 +200,7 @@ Cumulative returns showing growth of $1 invested in corporate bond portfolios so
 
 ### Portfolio Construction
 
-Decile 1 = lowest spread (safest), Decile 10 = highest spread (riskiest)
+Bonds are sorted on their credit spread, and weighted by their market value, at the end of the previous month. Decile 1 = lowest spread (safest), Decile 10 = highest spread (riskiest)
 
 ### Calculation
 

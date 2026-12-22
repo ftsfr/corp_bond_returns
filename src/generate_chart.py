@@ -10,6 +10,9 @@ PROJECT_ROOT = Path(__file__).parent.parent
 DATA_DIR = PROJECT_ROOT / "_data"
 OUTPUT_DIR = PROJECT_ROOT / "_output"
 
+# "1.0" to "10.0" in numeric order; as text, "10.0" sorts before "2.0"
+DECILE_ORDER = {"unique_id": [f"{decile}.0" for decile in range(1, 11)]}
+
 
 def generate_corp_bond_returns_chart():
     """Generate corporate bond portfolio returns time series chart."""
@@ -22,11 +25,12 @@ def generate_corp_bond_returns_chart():
         x="ds",
         y="y",
         color="unique_id",
+        category_orders=DECILE_ORDER,
         title="Corporate Bond Portfolio Returns",
         labels={
             "ds": "Date",
             "y": "Return",
-            "unique_id": "Portfolio"
+            "unique_id": "Credit spread decile"
         }
     )
 
@@ -64,11 +68,12 @@ def generate_corp_bond_cumulative_returns_chart():
         x="ds",
         y="cumulative",
         color="unique_id",
+        category_orders=DECILE_ORDER,
         title="Corporate Bond Portfolio Cumulative Returns",
         labels={
             "ds": "Date",
             "cumulative": "Cumulative Return (Growth of $1)",
-            "unique_id": "Portfolio"
+            "unique_id": "Credit spread decile"
         }
     )
 

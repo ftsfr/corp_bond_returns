@@ -1,7 +1,5 @@
-# %%
-"""
-# Corporate Bond Returns Summary
-"""
+# %% [markdown]
+# # Corporate Bond Returns Summary
 
 # %%
 import sys
@@ -16,41 +14,50 @@ import chartbook
 BASE_DIR = chartbook.env.get_project_root()
 DATA_DIR = BASE_DIR / "_data"
 
-# %%
-"""
-## Data Overview
+# %% [markdown]
+# ## Data Overview
+#
+# This pipeline produces two monthly datasets from the bond panel posted at
+# [openbondassetpricing.com](https://openbondassetpricing.com/):
+#
+# - the total return of each corporate bond, 2002-08 to 2025-03;
+# - the returns of ten portfolios of these bonds sorted on credit spread, 2002-09 to 2025-01.
+#
+# ### What the source supplies
+#
+# Dickerson, Robotti and Rossetti (2026, [arXiv 2604.07880](https://arxiv.org/abs/2604.07880))
+# build the panel from TRACE transactions and Mergent FISD:
+#
+# - US dollar, fixed-rate, non-convertible, non-asset-backed bonds, callable ones included.
+#   Rule 144A bonds enter in June 2014.
+# - Errors in the transaction prices are corrected or removed. A month-end price is the last
+#   daily price in the last five business days of the month, and a return needs one in both months.
+# - Returns are total returns (price change, accrued interest and coupons), not in excess of
+#   the Treasury bill. Bonds stay in the panel through default.
+# - Price-based signals such as the credit spread use a price at least one business day older than
+#   the month-end price. This is their adjustment for market microstructure noise (MMN). It
+#   applies to the signals only: the returns are ordinary month-end returns.
+#
+# ### What this pipeline does
+#
+# It sorts and weights the bonds, and filters nothing. He, Kelly and Manela (2017) use ten
+# portfolios sorted on yield spreads from Nozawa (2017). Nozawa also drops bonds priced above
+# the matching Treasury bond, and drops two adjacent monthly returns when their product is below
+# -0.04. The second filter needs the return of the following month, which an investor does not
+# have, so it is not applied here. The README gives its effect.
+#
+# ### Portfolio Construction
+#
+# At the end of month $t-1$, all bonds with a credit spread are sorted into ten deciles. The
+# portfolio return in month $t$ is
+#
+# $$r_{p,t} = \frac{\sum_{i \in p_{t-1}} V_{i,t-1} \, r_{i,t}}{\sum_{i \in p_{t-1}} V_{i,t-1}}$$
+#
+# where $V_{i,t-1}$ is the bond's market value (dirty price times amount outstanding) at the end
+# of month $t-1$. The sum is over the bonds that have a return in month $t$.
 
-This pipeline produces corporate bond returns data from OpenBondAssetPricing.com, including:
-- Individual bond returns
-- Portfolio returns grouped by credit spread deciles
-
-### Data Source
-
-The data comes from [openbondassetpricing.com](https://openbondassetpricing.com/), which provides
-TRACE (Trade Reporting and Compliance Engine) data with market microstructure noise (MMN) adjustments.
-
-### Data Cleaning (Following Nozawa 2017)
-
-The data cleaning procedure follows the methodology established by Nozawa (2017):
-
-1. **Bond Selection**: Exclude bonds with floating rate coupons and non-callable option features
-2. **Price Filters**: Remove observations where bond price exceeds matched Treasury price
-3. **Return Reversals**: Eliminate observations with adjacent return products < -0.04
-4. **Synthetic Treasury Construction**: For each corporate bond, a synthetic Treasury with identical cash flows is constructed
-
-### Portfolio Construction
-
-Bonds are sorted into 10 deciles based on credit spread (CS), and value-weighted returns are computed:
-
-$$r_{portfolio, t} = \sum_{i \\in portfolio} w_{i,t} \\cdot ret_{i,t}$$
-
-where weights are based on bond market value (MMN-adjusted clean price × amount outstanding).
-"""
-
-# %%
-"""
-## Individual Bond Returns
-"""
+# %% [markdown]
+# ## Individual Bond Returns
 
 # %%
 df_bonds = pd.read_parquet(DATA_DIR / "ftsfr_corp_bond_returns.parquet")
@@ -62,17 +69,16 @@ print(f"Number of unique bonds: {df_bonds['unique_id'].nunique()}")
 # %%
 df_bonds.describe()
 
-# %%
-"""
-## Portfolio Returns by Credit Spread Decile
-"""
+# %% [markdown]
+# ## Portfolio Returns by Credit Spread Decile
 
 # %%
 df_portfolio = pd.read_parquet(DATA_DIR / "ftsfr_corp_bond_portfolio_returns.parquet")
 print(f"Shape: {df_portfolio.shape}")
 print(f"Columns: {df_portfolio.columns.tolist()}")
 print(f"\nDate range: {df_portfolio['ds'].min()} to {df_portfolio['ds'].max()}")
-print(f"Credit spread deciles: {sorted(df_portfolio['unique_id'].unique())}")
+deciles = sorted(df_portfolio["unique_id"].unique(), key=float)
+print(f"Credit spread deciles: {deciles}")
 
 # %%
 # Summary statistics by decile
@@ -80,17 +86,26 @@ portfolio_stats = df_portfolio.groupby("unique_id")["y"].agg(
     ["count", "mean", "std", "min", "max"]
 )
 portfolio_stats.columns = ["Count", "Mean", "Std", "Min", "Max"]
-portfolio_stats
+portfolio_stats.loc[deciles]
+
+# %% [markdown]
+# ### Check against the published result
+#
+# Dickerson, Robotti and Rossetti (2026, Table 1, Panel A) report 0.96% a month for decile 10
+# minus decile 1, sorted on the gap-adjusted credit spread, from 2002-09 to 2024-12.
 
 # %%
-"""
-## Time Series of Portfolio Returns
-"""
+wide = df_portfolio.pivot(index="ds", columns="unique_id", values="y")
+spread = (wide["10.0"] - wide["1.0"]).loc["2002-09":"2024-12"]
+print(f"Decile 10 minus decile 1: {spread.mean():.2%} a month, {len(spread)} months")
+
+# %% [markdown]
+# ## Time Series of Portfolio Returns
 
 # %%
 # Pivot for plotting
 df_pivot = df_portfolio.pivot(index="ds", columns="unique_id", values="y")
-df_pivot = df_pivot[sorted(df_pivot.columns, key=lambda x: int(float(x)))]
+df_pivot = df_pivot[deciles]
 
 fig, ax = plt.subplots(figsize=(12, 6))
 for col in df_pivot.columns:
@@ -103,12 +118,10 @@ ax.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.show()
 
-# %%
-"""
-## Correlation Matrix
-
-Correlation between credit spread deciles shows how returns move together across the credit risk spectrum.
-"""
+# %% [markdown]
+# ## Correlation Matrix
+#
+# Correlation between credit spread deciles shows how returns move together across the credit risk spectrum.
 
 # %%
 corr_matrix = df_pivot.corr()
@@ -119,31 +132,27 @@ ax.set_title("Correlation Matrix of Portfolio Returns by Credit Spread Decile")
 plt.tight_layout()
 plt.show()
 
-# %%
-"""
-## Return Distribution by Decile
-"""
+# %% [markdown]
+# ## Return Distribution by Decile
 
 # %%
 fig, ax = plt.subplots(figsize=(12, 6))
-df_portfolio.boxplot(column="y", by="unique_id", ax=ax)
+df_pivot.boxplot(ax=ax)
 ax.set_xlabel("Credit Spread Decile")
 ax.set_ylabel("Monthly Return")
 ax.set_title("Distribution of Returns by Credit Spread Decile")
-plt.suptitle("")  # Remove automatic title
 plt.tight_layout()
 plt.show()
 
-# %%
-"""
-## Credit Spread Decile Definitions
-
-| Decile | Description |
-|--------|-------------|
-| 1 | Lowest credit spread (safest bonds) |
-| 2-9 | Intermediate credit spreads |
-| 10 | Highest credit spread (riskiest bonds) |
-
-Bonds are sorted into deciles based on their credit spread relative to matched Treasury securities.
-Higher deciles represent bonds with wider credit spreads, typically indicating higher credit risk.
-"""
+# %% [markdown]
+# ## Credit Spread Decile Definitions
+#
+# | Decile | Description |
+# |--------|-------------|
+# | 1 | Lowest credit spread (safest bonds) |
+# | 2-9 | Intermediate credit spreads |
+# | 10 | Highest credit spread (riskiest bonds) |
+#
+# Bonds are sorted on their credit spread at the end of the month before the return: the yield minus
+# the yield of a Treasury with the same maturity.
+# Higher deciles represent bonds with wider credit spreads, typically indicating higher credit risk.

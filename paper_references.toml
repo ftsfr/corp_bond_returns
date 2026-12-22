@@ -13,7 +13,7 @@ data_sources = ["New York Fed's primary dealer list", "CRSP/Compustat data", "Co
 
 [Dickerson2023]
 title = "Priced Risk in Corporate Bonds"
-authors = "Alex Dickerson, Cesare Robotti, and Giulio Rossetti"
+authors = "Alexander Dickerson, Philippe Mueller, and Cesare Robotti"
 year = 2023
 description = "The paper critically examines the effectiveness of multifactor models in explaining corporate bond returns."
 empirical_facts = [
@@ -21,3 +21,25 @@ empirical_facts = [
     "Traded liquidity (LRF) is the only factor with nontrivial incremental explanatory power over the bond market factor.",
 ]
 data_sources = ["Enhanced TRACE database", "Mergent Fixed Income Securities Database (FISD)"]
+
+[Dickerson2026]
+title = "The Corporate Bond Factor Replication Crisis"
+authors = "Alexander Dickerson, Cesare Robotti, and Giulio Rossetti"
+year = 2026
+url = "https://arxiv.org/abs/2604.07880"
+description = "The paper that documents the bond panel used here. The source asks users of the data to cite it."
+empirical_facts = [
+    "Sorting on a price observed at the start of the return window, or filtering returns after the fact, overstates many corporate bond premia.",
+    "The value-weighted credit spread factor (decile 10 minus decile 1) earns 0.96 percent a month with gap-adjusted signals (Table 1, Panel A).",
+]
+data_sources = ["Enhanced TRACE and Rule 144A TRACE", "Mergent Fixed Income Securities Database (FISD)"]
+
+[Nozawa2017]
+title = "What Drives the Cross-Section of Credit Spreads?: A Variance Decomposition Approach"
+authors = "Yoshio Nozawa"
+year = 2017
+description = "He, Kelly, and Manela (2017) take their ten corporate bond portfolios, sorted on yield spreads, from this author's data."
+empirical_facts = [
+    "Changing expected returns and changing expected credit losses each explain about half of the variation in credit spreads.",
+]
+data_sources = ["Lehman Brothers Fixed Income Database", "TRACE", "Mergent FISD/NAIC", "DataStream", "Moody's Default Risk Service"]
