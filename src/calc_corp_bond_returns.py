@@ -26,8 +26,10 @@ N_PORTFOLIOS = 10
 
 
 def load_bond_panel(columns, data_dir=DATA_DIR):
-    """Load the named columns of the bond panel, which has about 140 in all."""
-    return pd.read_parquet(data_dir / "corporate_bond_returns.parquet", columns=columns)
+    """Load the named columns of the bond panel, which has about 145 in all."""
+    panel = pd.read_parquet(data_dir / "corporate_bond_returns.parquet", columns=columns)
+    # The 2026 release stores the dates in microseconds
+    return panel.astype({"date": "datetime64[ns]"} if "date" in panel else {})
 
 
 def assign_cs_deciles(df, cs_col=SIGNAL_COL):

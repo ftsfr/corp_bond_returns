@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import chartbook
+from doit.tools import run_once
 
 sys.path.insert(1, "./src/")
 
@@ -50,6 +51,8 @@ def task_config():
     return {
         "actions": [create_dirs],
         "targets": [DATA_DIR, OUTPUT_DIR],
+        # doit cannot fingerprint a folder, so without this the task would run every time.
+        "uptodate": [run_once],
         "verbosity": 2,
     }
 
@@ -61,7 +64,6 @@ def task_pull_bond_data():
         "file_dep": ["src/pull_open_source_bond.py"],
         "targets": [
             DATA_DIR / "corporate_bond_returns.parquet",
-            DATA_DIR / "treasury_bond_returns.parquet",
         ],
         "verbosity": 2,
     }

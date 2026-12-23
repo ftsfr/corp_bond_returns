@@ -11,16 +11,16 @@ os_compatibility = [
     "Linux",
     "MacOS",
 ]
-requires_chartbook = ">=0.6.0"
+requires_chartbook = ">=0.7.1.dev0"
 
 [scripts]
-build = "doit"
+build = "uv run doit"
 
 [notebooks.summary_corp_bond_returns]
 name = "summary_corp_bond_returns"
 description = "Summary statistics and visualization of corporate bond returns"
 path = "_output/summary_corp_bond_returns_ipynb.ipynb"
-publishable = true
+publish = true
 
 [dataframes.ftsfr_corp_bond_returns]
 name = "ftsfr_corp_bond_returns"
@@ -73,7 +73,7 @@ OpenBondAssetPricing.com, column `ret_vw`: month-end to month-end returns from v
 
 ### Time Period
 
-August 2002 - March 2025
+August 2002 - November 2025
 """
 
 [dataframes.ftsfr_corp_bond_portfolio_returns]
@@ -140,13 +140,13 @@ OpenBondAssetPricing.com (TRACE data; the credit spreads are adjusted for market
 
 ### Time Period
 
-September 2002 - January 2025
+September 2002 - November 2025
 """
 
 [charts.corp_bond_returns_replication]
 name = "Corporate Bond Portfolio Returns"
 description = "Corporate bond portfolio returns by credit spread decile from TRACE data"
-dataframe = "ftsfr_corp_bond_portfolio_returns"
+depends_on = ["dataframe/ftsfr_corp_bond_portfolio_returns"]
 path = "./_output/corp_bond_returns_replication.html"
 tags = [
     "corporate",
@@ -178,7 +178,7 @@ Bonds are sorted on their credit spread, and weighted by their market value, at 
 [charts.corp_bond_cumulative_returns]
 name = "Corporate Bond Portfolio Cumulative Returns"
 description = "Cumulative returns showing growth of $1 invested in corporate bond portfolios"
-dataframe = "ftsfr_corp_bond_portfolio_returns"
+depends_on = ["dataframe/ftsfr_corp_bond_portfolio_returns"]
 path = "./_output/corp_bond_cumulative_returns.html"
 tags = [
     "corporate",

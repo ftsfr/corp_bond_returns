@@ -4,32 +4,29 @@ This pipeline downloads and processes corporate bond returns from OpenBondAssetP
 
 ## Data Source
 
-- [OpenBondAssetPricing.com](https://openbondassetpricing.com/) - a panel of corporate bond returns and signals built from TRACE and Mergent FISD. Its price-based signals, such as the credit spread, are adjusted for market microstructure noise (MMN). Its returns are ordinary month-end returns.
+- [OpenBondAssetPricing.com](https://openbondassetpricing.com/) - a panel of corporate bond returns and signals built from TRACE and Mergent FISD. Its price-based signals, such as the credit spread, are adjusted for market microstructure noise (MMN). Its returns are ordinary month-end returns. The authors publish a new release once a year. This pipeline uses release 2026, published in September 2026, and checks the file against its published hash. Compared with the release of January 2026, it has eight more months, and 0.02% of the earlier returns are revised.
 
 ## Outputs
 
 - `ftsfr_corp_bond_returns.parquet`: Monthly total return of each corporate bond
 - `ftsfr_corp_bond_portfolio_returns.parquet`: Portfolio returns by credit spread decile
 - `corporate_bond_returns.parquet`: The bond panel as downloaded
-- `treasury_bond_returns.parquet`: Duration-matched Treasury return for each bond in the WRDS bond data (Nozawa, 2024), in percent. Downloaded, but no output uses it
 
 ## Usage
 
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On the first run it installs Python and every
+   package, at the versions in `uv.lock`
 
 2. Run the pipeline:
    ```bash
-   doit
+   uv run doit
    ```
 
 3. View the generated documentation in `docs/index.html`
 
 ## Data Coverage
 
-- Time period: August 2002 - March 2025 for bonds, September 2002 - January 2025 for portfolios (the credit spreads end in December 2024)
+- Time period: August 2002 - November 2025 for bonds, September 2002 - November 2025 for portfolios
 - Frequency: Monthly
 - Granularity: Individual bonds and credit spread-sorted portfolios
 - Returns are total returns as decimals, not in excess of the Treasury bill
@@ -40,7 +37,7 @@ Bonds are sorted into 10 deciles based on credit spread:
 - Decile 1: Lowest credit spread (safest bonds)
 - Decile 10: Highest credit spread (riskiest bonds)
 
-For the return of month t, the deciles are formed at the end of month t-1 from every bond that has a credit spread then. The weights are the bonds' market values at the end of month t-1. The panel has a row, and so a credit spread, only for months in which the bond has a return. A bond with no row or no spread in month t-1 is left out of month t, even if it traded at the end of month t-1; its older spread is not carried forward. About 87% of the bond returns through January 2025 enter a portfolio. No returns are filtered or winsorized, and default returns are included.
+For the return of month t, the deciles are formed at the end of month t-1 from every bond that has a credit spread then. The weights are the bonds' market values at the end of month t-1. The panel has a row, and so a credit spread, only for months in which the bond has a return. A bond with no row or no spread in month t-1 is left out of month t, even if it traded at the end of month t-1; its older spread is not carried forward. About 87% of the bond returns enter a portfolio. No returns are filtered or winsorized, and default returns are included.
 
 He, Kelly and Manela (HKM, 2017, p. 9) use "ten portfolios sorted on yield spreads from Nozawa (2017)" and give no further detail. We did not find the construction in the 2014 and 2016 drafts of Nozawa's paper. The timing and the weights here are those of Dickerson, Robotti and Rossetti (2026, sec. 3), who built the panel.
 
@@ -60,7 +57,7 @@ Until December 2026 the bonds were sorted on the credit spread, and weighted by 
 | Before | 0.34 | 0.41 | 0.46 | 0.48 | 0.49 | 0.56 | 0.58 | 0.63 | 0.75 | 0.70 | 0.36 |
 | Now | 0.26 | 0.29 | 0.33 | 0.38 | 0.41 | 0.42 | 0.48 | 0.52 | 0.69 | 1.22 | 0.96 |
 
-The portfolios now start in September 2002 instead of August 2002, and end in January 2025 instead of December 2024.
+The portfolios now start in September 2002 instead of August 2002.
 
 ### Comparison with the He, Kelly and Manela portfolios
 
@@ -91,11 +88,11 @@ Decile 10 minus decile 1, September 2002 - December 2024, with one choice change
 
 The 12-month average, with one more month between the signal and the return, is the method of Dickerson, Mueller and Robotti (2023, sec. 3.3), who follow Elkamhi, Jo and Nozawa (2023). HKM do not mention averaging, so we sort on the spread itself.
 
-The t-statistics are Newey-West with 4 lags. The figures in this section were computed once, from the panel released in January 2026; the build does not repeat them.
+The t-statistics are Newey-West with 4 lags. The figures in this section were computed once, from the panel released in January 2026; the build does not repeat them. With release 2026, the first table above and the "Now" rows of the next two stay the same at the precision shown.
 
 ## Tests
 
-`python -m pytest tests` checks the timing on synthetic bonds. It needs no data.
+`uv run python -m pytest tests` checks the timing on synthetic bonds. It needs no data.
 
 ## Academic References
 
