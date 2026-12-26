@@ -2,6 +2,8 @@
 
 Monthly total returns of US corporate bonds, and of ten portfolios sorted on credit spread, from 2002 to November 2025.
 
+**Replication.** It replicates the credit spread result in Table 1, Panel A of Dickerson, Robotti and Rossetti (2026): 0.96% a month between deciles 10 and 1, with a t-statistic of 2.52, the same as published (see the [replication notes](docs_src/replication_notes.md#check-against-the-published-result)).
+
 ## What you get
 
 | File in `_data/` | Content |
@@ -46,7 +48,7 @@ has revised its data.
 
 ## Method
 
-At the end of each month, bonds are sorted into ten groups on their credit spread and weighted by market value. The return is that of the following month. The spread between deciles 10 and 1 is 0.96% a month, the same as in Dickerson, Robotti and Rossetti (2026).
+At the end of each month, bonds are sorted into ten groups on their credit spread and weighted by market value. The return is that of the following month.
 
 ## Data sources
 
