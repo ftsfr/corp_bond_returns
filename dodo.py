@@ -17,6 +17,7 @@ sys.path.insert(1, "./src/")
 BASE_DIR = chartbook.env.get_project_root()
 DATA_DIR = BASE_DIR / "_data"
 OUTPUT_DIR = BASE_DIR / "_output"
+DATAFRAME_DOCS = sorted(Path("docs_src/dataframes").glob("*.md"))
 OS_TYPE = "nix" if platform.system() != "Windows" else "windows"
 
 
@@ -134,6 +135,8 @@ def task_test():
         "file_dep": [
             *sorted(Path("src").glob("*.py")),
             *sorted(Path("tests").glob("*.py")),
+            "chartbook.toml",
+            *DATAFRAME_DOCS,
             DATA_DIR / "corporate_bond_returns.parquet",
             DATA_DIR / "ftsfr_corp_bond_returns.parquet",
             DATA_DIR / "ftsfr_corp_bond_portfolio_returns.parquet",
@@ -207,6 +210,8 @@ def task_generate_pipeline_site():
         "actions": ["chartbook docs build -f"],
         "file_dep": [
             "chartbook.toml",
+            "docs_src/replication_notes.md",
+            *DATAFRAME_DOCS,
             *notebook_files,
             OUTPUT_DIR / "corp_bond_returns_replication.html",
             OUTPUT_DIR / "corp_bond_cumulative_returns.html",

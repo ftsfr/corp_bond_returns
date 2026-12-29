@@ -62,5 +62,6 @@ At the end of each month, bonds are sorted into ten groups on their credit sprea
 
 ## More
 
+- [Documentation of each file](docs_src/dataframes/): what it holds and how it is computed
 - [Replication notes](docs_src/replication_notes.md): the method in detail, comparisons with the papers, and limits of the data
 - [Changelog](CHANGELOG.md): changes to the data

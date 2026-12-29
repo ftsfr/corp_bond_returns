@@ -6,6 +6,17 @@ The method in detail, comparisons with the papers, and limits of the data. For h
 
 - [OpenBondAssetPricing.com](https://openbondassetpricing.com/) - a panel of corporate bond returns and signals built from TRACE and Mergent FISD. Its price-based signals, such as the credit spread, are adjusted for market microstructure noise (MMN). Its returns are ordinary month-end returns. The authors publish a new release once a year. This pipeline uses release 2026, published in September 2026, and checks the file against its published hash. Compared with the release of January 2026, it has eight more months, and 0.02% of the earlier returns are revised.
 
+### Returns of defaulted bonds
+
+The authors of the panel count a bond as in default when its rating is D at S&P or at Moody's (their Appendix A.5). With $P$ the clean price, $AI$ the accrued interest and $C$ the coupon:
+
+- In the month in which the bond enters default (1,530 rows), there is no coupon and the accrued interest is lost: $y_t = P_t / (P_{t-1} + AI_{t-1}) - 1$.
+- In later months (5,575 rows), the return uses clean prices only, $y_t = P_t / P_{t-1} - 1$. It is capped at the ordinary return, $(P_t + AI_t + C_t) / (P_{t-1} + AI_{t-1}) - 1$.
+
+### Timing of the credit spread
+
+The spread of a month comes from a trade 1 to 10 business days before the month-end price (one day for the median bond). The market value of a bond is its price with accrued interest times the amount outstanding.
+
 ## Portfolio Construction
 
 Bonds are sorted into 10 deciles based on credit spread:

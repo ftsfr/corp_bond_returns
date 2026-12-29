@@ -22,6 +22,11 @@ description = "Summary statistics and visualization of corporate bond returns"
 path = "_output/summary_corp_bond_returns_ipynb.ipynb"
 publish = true
 
+[notes.replication_notes]
+name = "Replication notes"
+description = "The method in detail, comparisons with the papers, and limits of the data"
+path = "./docs_src/replication_notes.md"
+
 [dataframes.ftsfr_corp_bond_returns]
 name = "ftsfr_corp_bond_returns"
 description = "Individual corporate bond monthly returns in long format"
@@ -54,27 +59,7 @@ restrictions = "No"
 pull_method = "Downloaded from OpenBondAssetPricing.com"
 path = "./_data/ftsfr_corp_bond_returns.parquet"
 date_col = "ds"
-docs = """
-## Individual Corporate Bond Monthly Returns
-
-This dataset contains monthly total returns for individual corporate bonds from TRACE data.
-
-### Columns
-
-| Column | Description |
-|--------|-------------|
-| unique_id | Bond CUSIP identifier |
-| ds | Month-end date |
-| y | Total return of the bond over the month, as a decimal: price change, accrued interest and coupons. Not in excess of the Treasury bill |
-
-### Data Source
-
-OpenBondAssetPricing.com, column `ret_vw`: month-end to month-end returns from volume-weighted TRACE prices. The source's adjustment for market microstructure noise applies to its signals, not to these returns.
-
-### Time Period
-
-August 2002 - November 2025
-"""
+docs_path = "./docs_src/dataframes/ftsfr_corp_bond_returns.md"
 
 [dataframes.ftsfr_corp_bond_portfolio_returns]
 name = "ftsfr_corp_bond_portfolio_returns"
@@ -109,39 +94,7 @@ restrictions = "No"
 pull_method = "Downloaded from OpenBondAssetPricing.com"
 path = "./_data/ftsfr_corp_bond_portfolio_returns.parquet"
 date_col = "ds"
-docs = """
-## Corporate Bond Portfolio Returns
-
-This dataset contains the returns of ten portfolios of corporate bonds sorted on credit spread.
-
-### Columns
-
-| Column | Description |
-|--------|-------------|
-| unique_id | Credit spread decile, as text: "1.0" to "10.0" |
-| ds | Month-end date |
-| y | Value-weighted total return of the decile over the month, as a decimal. Not in excess of the Treasury bill |
-
-### Credit Spread Deciles
-
-| Decile | Description |
-|--------|-------------|
-| 1 | Lowest credit spread (safest bonds) |
-| 2-9 | Intermediate credit spreads |
-| 10 | Highest credit spread (riskiest bonds) |
-
-### Portfolio Construction
-
-Bonds are sorted on their credit spread at the end of the previous month, and weighted by their market value at the end of the previous month. Versions built before December 2026 used the spread and the value at the end of the return month, which is look-ahead. See the README for the effect.
-
-### Data Source
-
-OpenBondAssetPricing.com (TRACE data; the credit spreads are adjusted for market microstructure noise, the returns are not)
-
-### Time Period
-
-September 2002 - November 2025
-"""
+docs_path = "./docs_src/dataframes/ftsfr_corp_bond_portfolio_returns.md"
 
 [charts.corp_bond_returns_replication]
 name = "Corporate Bond Portfolio Returns"
