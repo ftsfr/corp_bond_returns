@@ -99,3 +99,17 @@ def test_labels_run_from_lowest_to_highest_spread(panel):
     result = portfolios(panel)
     assert [str(label) for label in result.columns] == [f"{i}.0" for i in range(1, 11)]
     assert list(result.index) == list(MONTHS[1:])
+
+
+def test_a_default_counts_in_full(panel):
+    """No return is cut or dropped, whatever its size."""
+    bond = "BOND00003"
+    crash = panel.copy()
+    row = (crash["cusip"] == bond) & (crash["date"] == MONTHS[1])
+    crash.loc[row, "ret_vw"] = -0.99
+    formation = attach_prior_month_sort(crash).query("date == @MONTHS[1]").set_index("cusip")
+    members = formation[formation["cs_decile"] == formation.loc[bond, "cs_decile"]]
+    expected = np.average(members["ret_vw"], weights=members["weight"])
+    result = portfolios(crash).loc[MONTHS[1], members["cs_decile"].iloc[0]]
+    assert members.loc[bond, "ret_vw"] == -0.99
+    assert result == pytest.approx(expected)

@@ -99,6 +99,50 @@ def task_create_ftsfr_datasets():
     }
 
 
+def task_pull_hkm():
+    """Pull the test assets of He, Kelly and Manela, for the comparison with their portfolios."""
+    return {
+        "actions": ["python src/pull_he_kelly_manela.py"],
+        "file_dep": ["src/pull_he_kelly_manela.py"],
+        "targets": [DATA_DIR / "He_Kelly_Manela_Factors_And_Test_Assets_monthly.csv"],
+        "verbosity": 2,
+        "task_dep": ["config"],
+    }
+
+
+def task_compare_to_papers():
+    """Write our numbers next to the published ones."""
+    return {
+        "actions": ["python src/compare_to_papers.py"],
+        "file_dep": [
+            "src/compare_to_papers.py",
+            "src/calc_corp_bond_returns.py",
+            DATA_DIR / "corporate_bond_returns.parquet",
+            DATA_DIR / "ftsfr_corp_bond_portfolio_returns.parquet",
+            DATA_DIR / "He_Kelly_Manela_Factors_And_Test_Assets_monthly.csv",
+        ],
+        "targets": [OUTPUT_DIR / "table_1.csv", OUTPUT_DIR / "hkm_comparison.csv"],
+        "verbosity": 2,
+        "task_dep": ["config"],
+    }
+
+
+def task_test():
+    """Check the input data, the code and the finished datasets."""
+    return {
+        "actions": ["python -m pytest -q"],
+        "file_dep": [
+            *sorted(Path("src").glob("*.py")),
+            *sorted(Path("tests").glob("*.py")),
+            DATA_DIR / "corporate_bond_returns.parquet",
+            DATA_DIR / "ftsfr_corp_bond_returns.parquet",
+            DATA_DIR / "ftsfr_corp_bond_portfolio_returns.parquet",
+        ],
+        "verbosity": 2,
+        "task_dep": ["compare_to_papers"],
+    }
+
+
 notebook_tasks = {
     "summary_corp_bond_returns_ipynb": {
         "path": "./src/summary_corp_bond_returns_ipynb.py",
