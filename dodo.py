@@ -98,7 +98,7 @@ def task_calc_returns():
     }
 
 
-def task_create_ftsfr_datasets():
+def task_format():
     """Create standardized FTSFR datasets."""
     return {
         "actions": ["python src/create_ftsfr_datasets.py"],
@@ -205,7 +205,7 @@ def task_generate_charts():
             OUTPUT_DIR / "corp_bond_cumulative_returns.html",
         ],
         "verbosity": 2,
-        "task_dep": ["create_ftsfr_datasets"],
+        "task_dep": ["format"],
     }
 
 
