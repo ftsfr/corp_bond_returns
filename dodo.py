@@ -20,6 +20,9 @@ OUTPUT_DIR = BASE_DIR / "_output"
 DATAFRAME_DOCS = sorted(Path("docs_src/dataframes").glob("*.md"))
 OS_TYPE = "nix" if platform.system() != "Windows" else "windows"
 
+# A download that fails stops only the tasks that need it.
+DOIT_CONFIG = {"continue": True}
+
 
 ## Helpers for handling Jupyter Notebook tasks
 os.environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
@@ -58,8 +61,8 @@ def task_config():
     }
 
 
-def task_pull_bond_data():
-    """Pull corporate bond data from OpenBondAssetPricing.com."""
+def task_pull_open_bond():
+    """Pull corporate bond data from openbondassetpricing.com (public)."""
     return {
         "actions": ["python src/pull_open_source_bond.py"],
         "file_dep": ["src/pull_open_source_bond.py"],
@@ -67,6 +70,18 @@ def task_pull_bond_data():
             DATA_DIR / "corporate_bond_returns.parquet",
         ],
         "verbosity": 2,
+        "task_dep": ["config"],
+    }
+
+
+def task_pull_hkm():
+    """Pull the test assets of He, Kelly and Manela from Manela's website (public), for the comparison with their portfolios."""
+    return {
+        "actions": ["python src/pull_he_kelly_manela.py"],
+        "file_dep": ["src/pull_he_kelly_manela.py"],
+        "targets": [DATA_DIR / "He_Kelly_Manela_Factors_And_Test_Assets_monthly.csv"],
+        "verbosity": 2,
+        "task_dep": ["config"],
     }
 
 
@@ -100,17 +115,6 @@ def task_create_ftsfr_datasets():
     }
 
 
-def task_pull_hkm():
-    """Pull the test assets of He, Kelly and Manela, for the comparison with their portfolios."""
-    return {
-        "actions": ["python src/pull_he_kelly_manela.py"],
-        "file_dep": ["src/pull_he_kelly_manela.py"],
-        "targets": [DATA_DIR / "He_Kelly_Manela_Factors_And_Test_Assets_monthly.csv"],
-        "verbosity": 2,
-        "task_dep": ["config"],
-    }
-
-
 def task_compare_to_papers():
     """Write our numbers next to the published ones."""
     return {
@@ -136,6 +140,7 @@ def task_test():
             *sorted(Path("src").glob("*.py")),
             *sorted(Path("tests").glob("*.py")),
             "chartbook.toml",
+            "dodo.py",
             *DATAFRAME_DOCS,
             DATA_DIR / "corporate_bond_returns.parquet",
             DATA_DIR / "ftsfr_corp_bond_returns.parquet",
