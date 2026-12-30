@@ -18,6 +18,7 @@ Columns: `unique_id`, `ds` (last day of the month) and `y` (return, as a decimal
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/). No account is required.
 
 ```bash
+uv tool install chartbook-cli  # once, for every project
 git clone https://github.com/ftsfr/corp_bond_returns.git
 cd corp_bond_returns
 uv run doit
